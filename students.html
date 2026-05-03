@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Students — Tikaaram</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="logo.png">
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <img src="logo.png" alt="Tikaaram">
+      <div class="brand-text">
+        <h2>Tikaaram</h2>
+        <p id="centerName">Learning Center</p>
+      </div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-footer"><p class="version">v2.0 — Admin Portal</p></div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+        <span class="topbar-title">Students</span>
+      </div>
+      <div class="topbar-right">
+        <span class="topbar-badge">Admin</span>
+        <span class="topbar-time" id="topbarClock"></span>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <!-- TOOLBAR -->
+      <div class="toolbar fade-up">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="form-input" id="searchInput" placeholder="Search student name…" oninput="renderList()">
+        </div>
+        <div class="filter-tabs">
+          <button class="filter-tab active" onclick="setFilter('all', this)">All</button>
+          <button class="filter-tab" onclick="setFilter('Math', this)">Math</button>
+          <button class="filter-tab" onclick="setFilter('Literacy', this)">Literacy</button>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('addStudentModal')">➕ Add Student</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:350px 1fr;gap:20px;align-items:start">
+
+        <!-- STUDENT LIST -->
+        <div class="card fade-up fade-up-1">
+          <div class="card-header">
+            <div class="card-title">Student List</div>
+            <span class="badge badge-gray" id="countBadge">0</span>
+          </div>
+          <div id="studentList" style="max-height:70vh;overflow-y:auto"></div>
+        </div>
+
+        <!-- DETAIL PANEL -->
+        <div id="detailPanel">
+          <div class="card">
+            <div class="empty-state">
+              <div class="empty-icon">👤</div>
+              <div class="empty-title">No Student Selected</div>
+              <div class="empty-text">Select a student from the list to view their profile and performance history.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD STUDENT MODAL -->
+<div class="modal-overlay" id="addStudentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="studentModalTitle">Register New Student</span>
+      <button class="modal-close" onclick="closeModal('addStudentModal')">✕</button>
+    </div>
+    <input type="hidden" id="editStudentId">
+    <div class="form-group">
+      <label class="form-label">Full Name *</label>
+      <input class="form-input" id="sName" placeholder="e.g. Maria Santos">
+    </div>
+    <div class="d-grid grid-2 mb-3">
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Grade Level</label>
+        <select class="form-select" id="sGrade">
+          <option value="">Select grade</option>
+          <option>Kinder</option>
+          <option>Grade 1</option><option>Grade 2</option><option>Grade 3</option>
+          <option>Grade 4</option><option>Grade 5</option><option>Grade 6</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Section</label>
+        <input class="form-input" id="sSection" placeholder="e.g. Sampaguita">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Parent Access Code <span class="text-muted">(4 digits)</span></label>
+      <input class="form-input" id="sCode" placeholder="Auto-generated if blank" maxlength="4">
+    </div>
+    <div class="flex gap-2 mt-3">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal('addStudentModal')">Cancel</button>
+      <button class="btn btn-primary" style="flex:2" onclick="submitStudent()">Save Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-header">
+      <span class="modal-title">Delete Student?</span>
+      <button class="modal-close" onclick="closeModal('deleteModal')">✕</button>
+    </div>
+    <p class="text-sm text-muted mb-3">This will permanently remove the student and all their session data. This cannot be undone.</p>
+    <p class="fw-600" id="deleteStudentName" style="margin-bottom:16px"></p>
+    <div class="flex gap-2">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal('deleteModal')">Cancel</button>
+      <button class="btn btn-danger" style="flex:1" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="layout.js"></script>
+<script>
+buildAdminShell('students');
+
+let currentFilter = 'all';
+let pendingDeleteId = null;
+
+function setFilter(type, btn) {
+  currentFilter = type;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();
+}
+
+function renderList() {
+  const query = document.getElementById('searchInput').value.toLowerCase();
+  let students = getAllStudents();
+
+  if (currentFilter !== 'all') {
+    students = students.filter(s =>
+      s.sessions && s.sessions.some(x => x.subject === currentFilter)
+    );
+  }
+
+  if (query) {
+    students = students.filter(s => s.name.toLowerCase().includes(query));
+  }
+
+  document.getElementById('countBadge').textContent = students.length;
+
+  const container = document.getElementById('studentList');
+
+  if (students.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">👥</div>
+        <div class="empty-title">No students found</div>
+        <div class="empty-text">Try a different filter or add a new student.</div>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = students.map(s => {
+    const avg = calcAvg(s.sessions);
+    const g = getGrade(avg);
+    const sessionCount = s.sessions ? s.sessions.length : 0;
+    return `
+      <div class="student-row" onclick="showDetail('${s.id}')" id="row-${s.id}" style="
+        display:flex;align-items:center;gap:12px;
+        padding:12px;border-radius:var(--radius-sm);
+        cursor:pointer;transition:background .15s;
+        border-bottom:1px solid var(--border);
+      " onmouseover="this.style.background='var(--green-faint)'" onmouseout="this.style.background=''">
+        <div class="avatar">${s.name[0].toUpperCase()}</div>
+        <div style="flex:1;min-width:0">
+          <div class="fw-600 text-sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.name}</div>
+          <div class="text-xs text-muted">${s.grade || 'No grade'} · ${sessionCount} session${sessionCount !== 1 ? 's' : ''}</div>
+        </div>
+        <div>
+          ${sessionCount > 0
+            ? `<span class="badge ${g.badge}">${avg}%</span>`
+            : `<span class="badge badge-gray">New</span>`}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function showDetail(id) {
+  const s = getStudentById(id);
+  if (!s) return;
+
+  // Highlight row
+  document.querySelectorAll('.student-row').forEach(r => r.style.background = '');
+  const row = document.getElementById(`row-${id}`);
+  if (row) row.style.background = 'var(--green-faint)';
+
+  const avg = calcAvg(s.sessions);
+  const g   = getGrade(avg);
+  const sessions = s.sessions || [];
+
+  // Build subject breakdown
+  const mathSessions = sessions.filter(x => x.subject === 'Math');
+  const litSessions  = sessions.filter(x => x.subject === 'Literacy');
+  const mathAvg = calcAvg(mathSessions);
+  const litAvg  = calcAvg(litSessions);
+
+  // Score timeline (last 10)
+  const timeline = sessions.slice(-10).reverse();
+
+  document.getElementById('detailPanel').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:16px">
+
+      <!-- HEADER CARD -->
+      <div class="card fade-up">
+        <div class="flex items-center gap-3">
+          <div class="avatar" style="width:52px;height:52px;font-size:20px">${s.name[0].toUpperCase()}</div>
+          <div style="flex:1">
+            <div style="font-family:var(--font-display);font-size:20px;font-weight:800">${s.name}</div>
+            <div class="text-sm text-muted">${s.grade || 'No grade'} ${s.section ? '· ' + s.section : ''}</div>
+          </div>
+          <div>
+            <span class="badge ${g.badge}" style="font-size:13px;padding:5px 12px">${g.label}</span>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center">
+          <div>
+            <div style="font-family:var(--font-display);font-size:24px;font-weight:800;color:var(--green)">${avg}%</div>
+            <div class="text-xs text-muted">Average</div>
+          </div>
+          <div>
+            <div style="font-family:var(--font-display);font-size:24px;font-weight:800">${sessions.length}</div>
+            <div class="text-xs text-muted">Sessions</div>
+          </div>
+          <div>
+            <div style="font-family:var(--font-display);font-size:24px;font-weight:800;color:var(--blue)">${mathSessions.length}</div>
+            <div class="text-xs text-muted">Math</div>
+          </div>
+          <div>
+            <div style="font-family:var(--font-display);font-size:24px;font-weight:800;color:var(--green-mid)">${litSessions.length}</div>
+            <div class="text-xs text-muted">Literacy</div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="flex gap-2">
+          <button class="btn btn-secondary btn-sm" onclick="openEditModal('${s.id}')">✏️ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="openDeleteModal('${s.id}', '${s.name.replace(/'/g,"\\'")}')">🗑️ Delete</button>
+          <div style="flex:1"></div>
+          <div class="text-xs text-muted" style="padding:7px 0">Code: <strong>${s.parentCode || '—'}</strong></div>
+        </div>
+      </div>
+
+      <!-- SUBJECT AVG -->
+      ${sessions.length > 0 ? `
+      <div class="card fade-up fade-up-1">
+        <div class="card-title mb-3">Subject Performance</div>
+        <div class="mb-3">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="badge badge-blue">Math</span>
+            <span class="text-sm text-muted">${mathSessions.length} sessions</span>
+            <span class="fw-700 text-sm" style="margin-left:auto">${mathAvg}%</span>
+          </div>
+          <div class="score-track" style="height:8px">
+            <div class="score-fill ${getScoreClass(mathAvg)}" style="width:${mathAvg}%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="badge badge-green">Literacy</span>
+            <span class="text-sm text-muted">${litSessions.length} sessions</span>
+            <span class="fw-700 text-sm" style="margin-left:auto">${litAvg}%</span>
+          </div>
+          <div class="score-track" style="height:8px">
+            <div class="score-fill ${getScoreClass(litAvg)}" style="width:${litAvg}%"></div>
+          </div>
+        </div>
+      </div>` : ''}
+
+      <!-- SESSION HISTORY TABLE -->
+      <div class="card fade-up fade-up-2">
+        <div class="card-title mb-3">Session History</div>
+        ${sessions.length === 0 ?
+          `<p class="text-sm text-muted">No sessions recorded yet. <a href="scan.html" style="color:var(--green)">Scan a sheet →</a></p>` :
+          `<div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Subject</th><th>Score</th><th>Performance</th><th>Date</th></tr></thead>
+              <tbody>
+                ${sessions.slice().reverse().map((sess, i) => {
+                  const pct = Math.round((sess.score / sess.total) * 100);
+                  const sg  = getGrade(pct);
+                  return `<tr>
+                    <td class="text-muted text-sm">${sessions.length - i}</td>
+                    <td><span class="badge ${sess.subject === 'Math' ? 'badge-blue' : 'badge-green'}">${sess.subject}</span></td>
+                    <td>
+                      <div class="score-bar">
+                        <div class="score-track"><div class="score-fill ${getScoreClass(pct)}" style="width:${pct}%"></div></div>
+                        <span class="score-text">${sess.score}/${sess.total}</span>
+                      </div>
+                    </td>
+                    <td><span class="badge ${sg.badge}">${sg.label}</span></td>
+                    <td class="text-xs text-muted">${fmtDate(sess.date)}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`
+        }
+      </div>
+
+    </div>
+  `;
+}
+
+// ── ADD/EDIT STUDENT ──
+function openEditModal(id) {
+  const s = getStudentById(id);
+  if (!s) return;
+  document.getElementById('studentModalTitle').textContent = 'Edit Student';
+  document.getElementById('editStudentId').value = s.id;
+  document.getElementById('sName').value = s.name;
+  document.getElementById('sGrade').value = s.grade || '';
+  document.getElementById('sSection').value = s.section || '';
+  document.getElementById('sCode').value = s.parentCode || '';
+  openModal('addStudentModal');
+}
+
+function submitStudent() {
+  const name = document.getElementById('sName').value.trim();
+  if (!name) { toast('Name is required.', 'error'); return; }
+
+  const existingId = document.getElementById('editStudentId').value;
+  const existing   = existingId ? getStudentById(existingId) : null;
+
+  saveStudent({
+    id: existing ? existing.id : null,
+    name,
+    grade:       document.getElementById('sGrade').value,
+    section:     document.getElementById('sSection').value.trim(),
+    parentCode:  document.getElementById('sCode').value.trim() || String(Date.now()).slice(-4),
+    createdAt:   existing ? existing.createdAt : null,
+    sessions:    existing ? existing.sessions  : [],
+  });
+
+  toast(existing ? `${name} updated.` : `${name} registered!`, 'success');
+  closeModal('addStudentModal');
+  document.getElementById('editStudentId').value = '';
+  document.getElementById('studentModalTitle').textContent = 'Register New Student';
+  renderList();
+}
+
+// ── DELETE ──
+function openDeleteModal(id, name) {
+  pendingDeleteId = id;
+  document.getElementById('deleteStudentName').textContent = name;
+  openModal('deleteModal');
+}
+
+function confirmDelete() {
+  if (!pendingDeleteId) return;
+  deleteStudent(pendingDeleteId);
+  toast('Student deleted.', 'info');
+  closeModal('deleteModal');
+  pendingDeleteId = null;
+  renderList();
+  document.getElementById('detailPanel').innerHTML = `
+    <div class="card">
+      <div class="empty-state">
+        <div class="empty-icon">👤</div>
+        <div class="empty-title">No Student Selected</div>
+        <div class="empty-text">Select a student from the list to view their profile.</div>
+      </div>
+    </div>`;
+}
+
+// ── INIT ──
+renderList();
+</script>
+</body>
+</html>

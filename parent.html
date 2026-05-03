@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parent Portal — Tikaaram</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="logo.png">
+  <style>
+    /* Parent portal uses mobile-first layout, no sidebar */
+    body { background: var(--surface); }
+
+    .parent-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: white;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .parent-hero {
+      background: linear-gradient(160deg, var(--green-dark) 0%, var(--green-mid) 100%);
+      padding: 32px 24px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .parent-hero::after {
+      content: '';
+      position: absolute;
+      bottom: -24px; left: 0; right: 0;
+      height: 48px;
+      background: white;
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    }
+
+    .hero-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .hero-brand img {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+
+    .hero-brand-text h2 {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 800;
+      color: white;
+      margin: 0;
+    }
+
+    .hero-brand-text p {
+      font-size: 12px;
+      color: rgba(255,255,255,.65);
+      margin: 0;
+    }
+
+    .hero-headline {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 800;
+      color: white;
+      line-height: 1.25;
+    }
+
+    .hero-sub {
+      font-size: 14px;
+      color: rgba(255,255,255,.75);
+      margin-top: 6px;
+    }
+
+    .parent-body {
+      flex: 1;
+      padding: 20px 16px 32px;
+    }
+
+    /* Search / auth card */
+    .auth-card {
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    /* Student list item */
+    .parent-student-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all .18s;
+      background: white;
+    }
+
+    .parent-student-item:hover {
+      border-color: var(--green-mid);
+      background: var(--green-faint);
+    }
+
+    .parent-student-item .psi-name {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .parent-student-item .psi-meta {
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .parent-student-item .psi-arrow {
+      margin-left: auto;
+      color: var(--ink-muted);
+      font-size: 18px;
+    }
+
+    /* Score circle */
+    .score-circle {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .score-circle .sc-val {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .score-circle .sc-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    /* Passcode dots */
+    .pin-dots {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin: 20px 0;
+    }
+
+    .pin-dot {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      transition: all .15s;
+    }
+
+    .pin-dot.filled {
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .pin-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .pin-key {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      font-size: 20px;
+      font-weight: 700;
+      font-family: var(--font-display);
+      color: var(--ink);
+      cursor: pointer;
+      text-align: center;
+      transition: all .15s;
+      user-select: none;
+    }
+
+    .pin-key:hover { background: var(--green-faint); border-color: var(--green-mid); }
+    .pin-key:active { transform: scale(.95); }
+    .pin-key.delete { color: var(--red); font-size: 16px; }
+    .pin-key.empty { background: none; border-color: transparent; cursor: default; }
+  </style>
+</head>
+<body>
+
+<div class="parent-shell">
+
+  <!-- HERO -->
+  <div class="parent-hero">
+    <div class="hero-brand">
+      <img src="logo.png" alt="Tikaaram">
+      <div class="hero-brand-text">
+        <h2>Tikaaram</h2>
+        <p>Parent Monitoring Portal</p>
+      </div>
+    </div>
+    <div class="hero-headline">Track your child's<br>learning progress</div>
+    <div class="hero-sub">View scores, performance history, and subject results</div>
+  </div>
+
+  <!-- PARENT BODY -->
+  <div class="parent-body">
+
+    <!-- STEP 1: FIND CHILD -->
+    <div id="step1">
+      <div class="auth-card">
+        <div style="font-family:var(--font-display);font-size:16px;font-weight:700;margin-bottom:4px">Find Your Child</div>
+        <div class="text-sm text-muted mb-3">Search by name to get started</div>
+        <div style="position:relative">
+          <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink-muted)">🔍</span>
+          <input class="form-input" style="padding-left:36px" id="parentSearch" placeholder="Type student name…" oninput="searchStudents()">
+        </div>
+      </div>
+
+      <div id="searchResults"></div>
+
+      <div id="allStudentsList"></div>
+    </div>
+
+    <!-- STEP 2: PIN ENTRY -->
+    <div id="step2" style="display:none">
+      <div class="auth-card">
+        <button onclick="backToStep1()" style="background:none;border:none;color:var(--green);font-weight:600;font-size:14px;cursor:pointer;margin-bottom:12px;padding:0">← Back</button>
+
+        <div style="text-align:center">
+          <div class="avatar" style="width:56px;height:56px;font-size:22px;margin:0 auto 8px" id="pinAvatar">?</div>
+          <div style="font-family:var(--font-display);font-size:18px;font-weight:800" id="pinStudentName">Student</div>
+          <div class="text-sm text-muted mt-1">Enter 4-digit access code</div>
+        </div>
+
+        <div class="pin-dots">
+          <div class="pin-dot" id="d0"></div>
+          <div class="pin-dot" id="d1"></div>
+          <div class="pin-dot" id="d2"></div>
+          <div class="pin-dot" id="d3"></div>
+        </div>
+
+        <div id="pinError" style="text-align:center;color:var(--red);font-size:13px;font-weight:600;min-height:18px"></div>
+
+        <div class="pin-keypad" id="pinKeypad">
+          <button class="pin-key" onclick="pressPin('1')">1</button>
+          <button class="pin-key" onclick="pressPin('2')">2</button>
+          <button class="pin-key" onclick="pressPin('3')">3</button>
+          <button class="pin-key" onclick="pressPin('4')">4</button>
+          <button class="pin-key" onclick="pressPin('5')">5</button>
+          <button class="pin-key" onclick="pressPin('6')">6</button>
+          <button class="pin-key" onclick="pressPin('7')">7</button>
+          <button class="pin-key" onclick="pressPin('8')">8</button>
+          <button class="pin-key" onclick="pressPin('9')">9</button>
+          <div class="pin-key empty"></div>
+          <button class="pin-key" onclick="pressPin('0')">0</button>
+          <button class="pin-key delete" onclick="deletePin()">⌫</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: RESULTS -->
+    <div id="step3" style="display:none">
+      <button onclick="backToStep1()" style="background:none;border:none;color:var(--green);font-weight:600;font-size:14px;cursor:pointer;margin-bottom:16px;padding:0">← Back to Search</button>
+
+      <div id="studentReport"></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+let selectedStudentId = null;
+let pinBuffer = '';
+
+// ── SEARCH ──
+function searchStudents() {
+  const q = document.getElementById('parentSearch').value.trim().toLowerCase();
+  const all = getAllStudents();
+
+  document.getElementById('allStudentsList').style.display = q ? 'none' : 'block';
+
+  if (!q) {
+    document.getElementById('searchResults').innerHTML = '';
+    renderAllStudents();
+    return;
+  }
+
+  const matches = all.filter(s => s.name.toLowerCase().includes(q));
+  renderStudentCards(matches, document.getElementById('searchResults'));
+}
+
+function renderAllStudents() {
+  const students = getAllStudents();
+  renderStudentCards(students, document.getElementById('allStudentsList'));
+}
+
+function renderStudentCards(students, container) {
+  if (students.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">👤</div>
+        <div class="empty-title">No students found</div>
+        <div class="empty-text">Ask your learning center admin if your child is registered.</div>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = students.map(s => {
+    const avg = calcAvg(s.sessions || []);
+    const sessions = (s.sessions || []).length;
+    const g = getGrade(avg);
+    return `
+      <div class="parent-student-item" onclick="selectStudent('${s.id}')">
+        <div class="avatar" style="width:46px;height:46px;font-size:18px">${s.name[0].toUpperCase()}</div>
+        <div style="flex:1">
+          <div class="psi-name">${s.name}</div>
+          <div class="psi-meta">${s.grade || 'No grade'} ${s.section ? '· ' + s.section : ''}</div>
+          <div class="psi-meta mt-1">
+            ${sessions > 0
+              ? `<span class="badge ${g.badge}" style="font-size:10px">${avg}% avg · ${sessions} session${sessions !== 1 ? 's' : ''}</span>`
+              : `<span class="badge badge-gray" style="font-size:10px">No sessions yet</span>`}
+          </div>
+        </div>
+        <div class="psi-arrow">›</div>
+      </div>`;
+  }).join('');
+}
+
+// ── SELECT STUDENT → SHOW PIN ──
+function selectStudent(id) {
+  const s = getStudentById(id);
+  if (!s) return;
+
+  selectedStudentId = id;
+  pinBuffer = '';
+
+  document.getElementById('pinAvatar').textContent = s.name[0].toUpperCase();
+  document.getElementById('pinStudentName').textContent = s.name;
+  document.getElementById('pinError').textContent = '';
+  updatePinDots();
+
+  document.getElementById('step1').style.display = 'none';
+  document.getElementById('step2').style.display = 'block';
+  document.getElementById('step3').style.display = 'none';
+}
+
+// ── PIN INPUT ──
+function pressPin(digit) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += digit;
+  updatePinDots();
+  if (pinBuffer.length === 4) {
+    setTimeout(verifyPin, 200);
+  }
+}
+
+function deletePin() {
+  pinBuffer = pinBuffer.slice(0, -1);
+  updatePinDots();
+  document.getElementById('pinError').textContent = '';
+}
+
+function updatePinDots() {
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('d' + i).classList.toggle('filled', i < pinBuffer.length);
+  }
+}
+
+function verifyPin() {
+  const s = getStudentById(selectedStudentId);
+  if (!s) return;
+
+  const expected = String(s.parentCode || '');
+
+  if (pinBuffer === expected) {
+    showReport(s);
+  } else {
+    document.getElementById('pinError').textContent = 'Incorrect code. Try again.';
+    pinBuffer = '';
+    updatePinDots();
+    // Shake animation
+    const keypad = document.getElementById('pinKeypad');
+    keypad.style.animation = 'none';
+    keypad.offsetHeight; // reflow
+    keypad.style.animation = 'shake .3s ease';
+  }
+}
+
+// ── SHOW REPORT ──
+function showReport(s) {
+  document.getElementById('step2').style.display = 'none';
+  document.getElementById('step3').style.display = 'block';
+
+  const sessions = s.sessions || [];
+  const avg = calcAvg(sessions);
+  const g = getGrade(avg);
+
+  const mathS = sessions.filter(x => x.subject === 'Math');
+  const litS  = sessions.filter(x => x.subject === 'Literacy');
+  const mathAvg = calcAvg(mathS);
+  const litAvg  = calcAvg(litS);
+
+  // Color for score circle
+  const circleColor = avg >= 75 ? 'var(--green)' : avg >= 60 ? 'var(--accent)' : 'var(--red)';
+  const circleBg    = avg >= 75 ? 'var(--green-faint)' : avg >= 60 ? 'var(--accent-light)' : 'var(--red-light)';
+
+  document.getElementById('studentReport').innerHTML = `
+
+    <!-- PROFILE CARD -->
+    <div class="card mb-3" style="text-align:center;padding:28px 20px">
+      <div class="avatar" style="width:64px;height:64px;font-size:26px;margin:0 auto 12px">${s.name[0].toUpperCase()}</div>
+      <div style="font-family:var(--font-display);font-size:20px;font-weight:800">${s.name}</div>
+      <div class="text-sm text-muted mt-1">${s.grade || 'No grade'} ${s.section ? '· ' + s.section : ''}</div>
+      <span class="badge ${g.badge}" style="font-size:13px;padding:5px 14px;margin-top:10px;display:inline-block">${g.label}</span>
+    </div>
+
+    <!-- SCORE SUMMARY -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px">
+      <div style="text-align:center;padding:16px 8px;background:var(--green-faint);border-radius:var(--radius)">
+        <div style="font-family:var(--font-display);font-size:26px;font-weight:800;color:var(--green)">${avg}%</div>
+        <div class="text-xs text-muted">Overall</div>
+      </div>
+      <div style="text-align:center;padding:16px 8px;background:var(--blue-light);border-radius:var(--radius)">
+        <div style="font-family:var(--font-display);font-size:26px;font-weight:800;color:var(--blue)">${mathAvg}%</div>
+        <div class="text-xs text-muted">Math</div>
+      </div>
+      <div style="text-align:center;padding:16px 8px;background:var(--green-faint);border-radius:var(--radius)">
+        <div style="font-family:var(--font-display);font-size:26px;font-weight:800;color:var(--green-mid)">${litAvg}%</div>
+        <div class="text-xs text-muted">Literacy</div>
+      </div>
+    </div>
+
+    <!-- PERFORMANCE BARS -->
+    <div class="card mb-3">
+      <div style="font-family:var(--font-display);font-size:15px;font-weight:700;margin-bottom:14px">Performance Overview</div>
+      <div class="mb-3">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="badge badge-blue">Math</span>
+          <span class="text-xs text-muted">${mathS.length} session${mathS.length !== 1 ? 's' : ''}</span>
+          <span class="fw-700 text-sm" style="margin-left:auto">${mathAvg}%</span>
+        </div>
+        <div class="score-track" style="height:10px">
+          <div class="score-fill ${getScoreClass(mathAvg)}" style="width:${mathAvg}%;background:var(--blue)"></div>
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="badge badge-green">Literacy</span>
+          <span class="text-xs text-muted">${litS.length} session${litS.length !== 1 ? 's' : ''}</span>
+          <span class="fw-700 text-sm" style="margin-left:auto">${litAvg}%</span>
+        </div>
+        <div class="score-track" style="height:10px">
+          <div class="score-fill ${getScoreClass(litAvg)}" style="width:${litAvg}%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SESSION HISTORY -->
+    <div class="card">
+      <div style="font-family:var(--font-display);font-size:15px;font-weight:700;margin-bottom:14px">
+        Recent Sessions
+      </div>
+      ${sessions.length === 0 ?
+        '<p class="text-sm text-muted">No sessions recorded yet.</p>' :
+        sessions.slice().reverse().slice(0,10).map((sess, i) => {
+          const pct = Math.round((sess.score / sess.total) * 100);
+          const sg  = getGrade(pct);
+          return `
+            <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)">
+              <span class="badge ${sess.subject === 'Math' ? 'badge-blue' : 'badge-green'}" style="flex-shrink:0">${sess.subject}</span>
+              <div style="flex:1">
+                <div class="score-track" style="height:6px">
+                  <div class="score-fill ${getScoreClass(pct)}" style="width:${pct}%"></div>
+                </div>
+              </div>
+              <span class="fw-700 text-sm">${sess.score}/${sess.total}</span>
+              <span class="badge ${sg.badge}" style="font-size:10px">${pct}%</span>
+            </div>`;
+        }).join('')
+      }
+    </div>
+
+    <!-- ENCOURAGE MESSAGE -->
+    <div style="margin-top:20px;padding:16px;background:var(--green-faint);border-radius:var(--radius);text-align:center">
+      <div style="font-size:24px;margin-bottom:6px">
+        ${avg >= 75 ? '🌟' : avg >= 60 ? '💪' : '📚'}
+      </div>
+      <div class="fw-600 text-sm" style="color:var(--green-dark)">
+        ${avg >= 75 ? 'Excellent work! Keep it up!' : avg >= 60 ? 'Good effort! Keep practicing!' : 'Every step counts! Keep going!'}
+      </div>
+    </div>
+  `;
+}
+
+// ── NAV ──
+function backToStep1() {
+  document.getElementById('step1').style.display = 'block';
+  document.getElementById('step2').style.display = 'none';
+  document.getElementById('step3').style.display = 'none';
+  selectedStudentId = null;
+  pinBuffer = '';
+}
+
+// ── SHAKE ANIMATION ──
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent = `
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20%,60%  { transform: translateX(-6px); }
+  40%,80%  { transform: translateX(6px); }
+}`;
+document.head.appendChild(shakeStyle);
+
+// ── INIT ──
+renderAllStudents();
+</script>
+</body>
+</html>

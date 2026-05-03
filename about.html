@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About — Tikaaram</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="logo.png">
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <img src="logo.png" alt="Tikaaram">
+      <div class="brand-text">
+        <h2>Tikaaram</h2>
+        <p id="centerName">Learning Center</p>
+      </div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-footer"><p class="version">v2.0 — Admin Portal</p></div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+        <span class="topbar-title">About Tikaaram</span>
+      </div>
+      <div class="topbar-right">
+        <span class="topbar-badge">Admin</span>
+        <span class="topbar-time" id="topbarClock"></span>
+      </div>
+    </div>
+
+    <div class="page-body" style="max-width:720px">
+
+      <!-- HERO -->
+      <div class="card fade-up mb-3" style="background:linear-gradient(135deg,var(--green-dark),var(--green-mid));color:white;text-align:center;padding:40px 24px">
+        <img src="logo.png" style="width:72px;height:72px;border-radius:18px;margin-bottom:16px">
+        <h1 style="font-family:var(--font-display);font-size:32px;font-weight:800;color:white;margin-bottom:8px">Tikaaram</h1>
+        <p style="color:rgba(255,255,255,.8);font-size:16px">Step-by-Step Learning System</p>
+        <p style="color:rgba(255,255,255,.65);font-size:13px;margin-top:6px">An educational enterprise built for inclusive and accessible learning</p>
+      </div>
+
+      <!-- MISSION -->
+      <div class="card fade-up fade-up-1 mb-3">
+        <div class="card-title mb-2">Our Mission</div>
+        <p class="text-sm" style="color:var(--ink-mid);line-height:1.7">
+          Tikaaram is an educational enterprise focused on helping children learn step by step
+          through affordable and easy-to-use learning materials. It aims to strengthen foundational
+          skills in literacy and numeracy by making learning more structured, guided, and accessible.
+        </p>
+      </div>
+
+      <!-- WHY IT MATTERS -->
+      <div class="card fade-up fade-up-2 mb-3">
+        <div class="card-title mb-3">Why This Matters</div>
+        <p class="text-sm text-muted mb-3">
+          Many Filipino learners face barriers beyond the classroom. Poverty, limited academic support,
+          and lack of learning materials affect their ability to fully develop foundational skills.
+        </p>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="result-item wrong">15.5% of Filipinos live below the poverty line (PSA, 2023)</div>
+          <div class="result-item wrong">Up to 25% affected using international poverty standards (World Bank)</div>
+          <div class="result-item wrong">90% learning poverty among 10-year-olds (EDCOM II, 2023)</div>
+          <div class="result-item wrong">2.9M out-of-school children and youth due to poverty-related barriers</div>
+        </div>
+      </div>
+
+      <!-- WHAT TIKAARAM PROVIDES -->
+      <div class="card fade-up fade-up-3 mb-3">
+        <div class="card-title mb-3">What Tikaaram Provides</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="result-item correct">Step-by-step structured learning materials</div>
+          <div class="result-item correct">Affordable and accessible educational resources</div>
+          <div class="result-item correct">Instant feedback through OMR scanning system</div>
+          <div class="result-item correct">Performance tracking for continuous improvement</div>
+          <div class="result-item correct">Data-informed learning support system</div>
+          <div class="result-item correct">Parent monitoring portal for family engagement</div>
+        </div>
+      </div>
+
+      <!-- ARAL-UGAT -->
+      <div class="card fade-up fade-up-4" style="border:2px solid var(--green-light)">
+        <div class="flex items-center gap-2 mb-2">
+          <span style="font-size:24px">🌱</span>
+          <div class="card-title">Project ARAL-UGAT</div>
+        </div>
+        <p class="text-sm" style="color:var(--ink-mid);line-height:1.7">
+          Project ARAL-UGAT is Tikaaram's advocacy arm that provides tutoring and learning support
+          to underserved learners. It aims to bridge learning gaps by offering guidance beyond
+          traditional classroom instruction, especially for students affected by poverty and limited resources.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="layout.js"></script>
+<script>buildAdminShell('about');</script>
+</body>
+</html>

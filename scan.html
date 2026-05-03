@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scan — Tikaaram</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="logo.png">
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <img src="logo.png" alt="Tikaaram">
+      <div class="brand-text">
+        <h2>Tikaaram</h2>
+        <p id="centerName">Learning Center</p>
+      </div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-footer"><p class="version">v2.0 — Admin Portal</p></div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+        <span class="topbar-title">Scan Answer Sheet</span>
+      </div>
+      <div class="topbar-right">
+        <span class="topbar-badge">Admin</span>
+        <span class="topbar-time" id="topbarClock"></span>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div style="display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start">
+
+        <!-- LEFT: CAMERA + FORM -->
+        <div style="display:flex;flex-direction:column;gap:16px">
+
+          <!-- CAMERA AREA -->
+          <div class="card fade-up">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Camera / Upload</div>
+                <div class="card-subtitle">Position the answer sheet clearly in frame</div>
+              </div>
+            </div>
+            <div class="scan-area" id="scanArea">
+              <div class="scan-placeholder" id="scanPlaceholder">
+                <div class="icon">📄</div>
+                <span>No image loaded</span>
+              </div>
+              <video id="video" autoplay style="display:none;width:100%;height:100%;object-fit:cover"></video>
+              <img id="preview" style="display:none;width:100%;height:100%;object-fit:cover">
+              <div class="scan-overlay" id="scanOverlay" style="display:none">
+                <div class="scan-frame">
+                  <div class="scan-line"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex gap-2 mt-3">
+              <button class="btn btn-secondary" style="flex:1" onclick="startCamera()">
+                📷 Camera
+              </button>
+              <button class="btn btn-secondary" style="flex:1" onclick="triggerUpload()">
+                ⬆ Upload
+              </button>
+              <button class="btn btn-primary" style="flex:2" onclick="startScan()" id="scanBtn" disabled>
+                🔍 Scan Sheet
+              </button>
+            </div>
+            <input type="file" id="fileInput" accept="image/*" hidden>
+          </div>
+
+          <!-- STUDENT INFO FORM -->
+          <div class="card fade-up fade-up-1">
+            <div class="card-title mb-3">Session Information</div>
+
+            <div class="form-group">
+              <label class="form-label">Student</label>
+              <div style="display:flex;gap:8px">
+                <select class="form-select" id="studentSelect" style="flex:1">
+                  <option value="">— Select existing student —</option>
+                </select>
+                <span class="text-muted text-sm" style="padding:10px 4px">or</span>
+                <input class="form-input" id="newStudentName" placeholder="New student name" style="flex:1">
+              </div>
+            </div>
+
+            <div class="d-grid grid-2">
+              <div class="form-group">
+                <label class="form-label">Subject</label>
+                <select class="form-select" id="subjectSelect">
+                  <option value="Math">Math</option>
+                  <option value="Literacy">Literacy</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Number of Items</label>
+                <input class="form-input" id="numItems" type="number" min="1" max="50" value="5">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Answer Key <span class="text-muted">(comma-separated)</span></label>
+              <input class="form-input" id="answerKey" value="B,D,A,C,B" placeholder="e.g. A,B,C,D,A">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Manual Student Answers <span class="text-muted">(for manual mode)</span></label>
+              <input class="form-input" id="studentAnswers" placeholder="e.g. B,D,A,C,A">
+            </div>
+
+            <button class="btn btn-primary btn-block mt-2" onclick="doManualScore()">
+              ✏️ Manual Grade Entry
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT: INSTRUCTIONS + HISTORY -->
+        <div style="display:flex;flex-direction:column;gap:16px">
+
+          <div class="card fade-up fade-up-2">
+            <div class="card-title mb-3">How to Use</div>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div class="flex gap-2 items-center">
+                <div style="width:28px;height:28px;border-radius:50%;background:var(--green-faint);color:var(--green);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">1</div>
+                <p class="text-sm">Select or enter the student's name</p>
+              </div>
+              <div class="flex gap-2 items-center">
+                <div style="width:28px;height:28px;border-radius:50%;background:var(--green-faint);color:var(--green);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">2</div>
+                <p class="text-sm">Choose subject and set the answer key</p>
+              </div>
+              <div class="flex gap-2 items-center">
+                <div style="width:28px;height:28px;border-radius:50%;background:var(--green-faint);color:var(--green);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">3</div>
+                <p class="text-sm">Use Camera / Upload to load the sheet, then tap Scan</p>
+              </div>
+              <div class="flex gap-2 items-center">
+                <div style="width:28px;height:28px;border-radius:50%;background:var(--green-faint);color:var(--green);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">4</div>
+                <p class="text-sm">Or use Manual Grade Entry to type in answers directly</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- RECENT SESSIONS (this session) -->
+          <div class="card fade-up fade-up-3">
+            <div class="card-title mb-3">Session Log</div>
+            <div id="sessionLog">
+              <p class="text-sm text-muted">Completed scans will appear here.</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT MODAL -->
+<div class="modal-overlay" id="resultModal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="resultTitle">Scan Result</div>
+        <div class="text-sm text-muted" id="resultMeta"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('resultModal')">✕</button>
+    </div>
+
+    <!-- SCORE HERO -->
+    <div style="text-align:center;padding:20px 0;border-bottom:1px solid var(--border);margin-bottom:20px">
+      <div style="font-family:var(--font-display);font-size:56px;font-weight:800;line-height:1" id="resultScore">—</div>
+      <div style="font-size:14px;color:var(--ink-soft);margin-top:6px" id="resultPct">—</div>
+      <div style="margin-top:12px" id="resultGradeBadge"></div>
+    </div>
+
+    <!-- ITEM BREAKDOWN -->
+    <div id="resultBreakdown" style="max-height:250px;overflow-y:auto"></div>
+
+    <div class="flex gap-2 mt-3">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal('resultModal')">Close</button>
+      <button class="btn btn-primary" style="flex:1" onclick="closeModal('resultModal');resetScan()">New Scan</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="layout.js"></script>
+<script>
+buildAdminShell('scan');
+
+const sessionLog = [];
+
+// ── POPULATE STUDENT SELECT ──
+function populateStudentSelect() {
+  const sel = document.getElementById('studentSelect');
+  const students = getAllStudents();
+  sel.innerHTML = '<option value="">— Select existing student —</option>';
+  students.forEach(s => {
+    sel.innerHTML += `<option value="${s.id}">${s.name} (${s.grade || 'No grade'})</option>`;
+  });
+}
+populateStudentSelect();
+
+// ── CAMERA ──
+function startCamera() {
+  const video = document.getElementById('video');
+  const preview = document.getElementById('preview');
+  const placeholder = document.getElementById('scanPlaceholder');
+  const overlay = document.getElementById('scanOverlay');
+
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+    .then(stream => {
+      video.srcObject = stream;
+      video.style.display = 'block';
+      preview.style.display = 'none';
+      placeholder.style.display = 'none';
+      overlay.style.display = 'flex';
+      document.getElementById('scanBtn').disabled = false;
+      toast('Camera started. Point at answer sheet.', 'info');
+    })
+    .catch(() => toast('Camera not available. Try uploading an image.', 'error'));
+}
+
+// ── UPLOAD ──
+function triggerUpload() {
+  document.getElementById('fileInput').click();
+}
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  document.getElementById('preview').src = url;
+  document.getElementById('preview').style.display = 'block';
+  document.getElementById('video').style.display = 'none';
+  document.getElementById('scanPlaceholder').style.display = 'none';
+  document.getElementById('scanOverlay').style.display = 'flex';
+  document.getElementById('scanBtn').disabled = false;
+  toast('Image loaded. Ready to scan.', 'success');
+});
+
+// ── SCAN (simulated OMR with random plausible answers) ──
+function startScan() {
+  const btn = document.getElementById('scanBtn');
+  btn.textContent = '⏳ Scanning…';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    // Simulate OMR by randomly generating plausible answers
+    const keyRaw = document.getElementById('answerKey').value;
+    const key = keyRaw.split(',').map(k => k.trim().toUpperCase());
+    const options = ['A','B','C','D'];
+
+    // Simulate ~70% accuracy bias
+    const simulated = key.map(k => Math.random() > 0.25 ? k : options[Math.floor(Math.random()*4)]);
+
+    processScore(key, simulated, '(Scanned)');
+    btn.textContent = '🔍 Scan Sheet';
+    btn.disabled = false;
+  }, 2200);
+}
+
+// ── MANUAL SCORE ──
+function doManualScore() {
+  const keyRaw = document.getElementById('answerKey').value;
+  const answersRaw = document.getElementById('studentAnswers').value;
+
+  if (!answersRaw.trim()) { toast('Enter student answers first.', 'error'); return; }
+
+  const key     = keyRaw.split(',').map(k => k.trim().toUpperCase());
+  const answers = answersRaw.split(',').map(a => a.trim().toUpperCase());
+
+  if (answers.length === 0) { toast('Invalid answers format.', 'error'); return; }
+
+  processScore(key, answers, '(Manual)');
+}
+
+// ── PROCESS & SHOW RESULT ──
+function processScore(key, answers, mode) {
+  const subjectEl = document.getElementById('subjectSelect');
+  const subject   = subjectEl.value;
+
+  // Resolve student
+  const selId = document.getElementById('studentSelect').value;
+  const newName = document.getElementById('newStudentName').value.trim();
+  let studentName = 'Unknown';
+  let studentId   = null;
+
+  if (selId) {
+    const s = getStudentById(selId);
+    if (s) { studentName = s.name; studentId = s.id; }
+  } else if (newName) {
+    // Auto-create student
+    const s = saveStudent({ name: newName });
+    studentName = s.name;
+    studentId   = s.id;
+    populateStudentSelect();
+    document.getElementById('newStudentName').value = '';
+  } else {
+    toast('Please select or enter a student name.', 'error');
+    return;
+  }
+
+  let correct = 0;
+  const breakdown = [];
+
+  const total = Math.max(key.length, answers.length);
+  for (let i = 0; i < total; i++) {
+    const k = key[i] || '?';
+    const a = answers[i] || '?';
+    const ok = k === a;
+    if (ok) correct++;
+    breakdown.push({ q: i+1, key: k, answer: a, ok });
+  }
+
+  const pct   = Math.round((correct / total) * 100);
+  const grade = getGrade(pct);
+
+  // Save to student record
+  if (studentId) {
+    addSessionToStudent(studentId, {
+      subject,
+      score: correct,
+      total,
+      answers,
+      key,
+    });
+  }
+
+  // Update session log
+  sessionLog.unshift({ name: studentName, subject, score: correct, total, pct });
+  renderSessionLog();
+
+  // Populate modal
+  document.getElementById('resultTitle').textContent = `Result — ${studentName}`;
+  document.getElementById('resultMeta').textContent = `${subject} • ${mode}`;
+  document.getElementById('resultScore').textContent = `${correct}/${total}`;
+  document.getElementById('resultPct').textContent = `${pct}% accuracy`;
+  document.getElementById('resultGradeBadge').innerHTML = `<span class="badge ${grade.badge}" style="font-size:13px;padding:5px 14px">${grade.label}</span>`;
+
+  document.getElementById('resultBreakdown').innerHTML = breakdown.map(b => `
+    <div class="result-item ${b.ok ? 'correct' : 'wrong'}">
+      <span>Question ${b.q}</span>
+      <span>Answer: <strong>${b.answer}</strong></span>
+      <span>Key: <strong>${b.key}</strong></span>
+      <span>${b.ok ? '✅' : '❌'}</span>
+    </div>
+  `).join('');
+
+  openModal('resultModal');
+  toast(`Scored: ${correct}/${total} (${pct}%)`, pct >= 75 ? 'success' : 'info');
+}
+
+function renderSessionLog() {
+  const el = document.getElementById('sessionLog');
+  if (sessionLog.length === 0) {
+    el.innerHTML = '<p class="text-sm text-muted">Completed scans will appear here.</p>';
+    return;
+  }
+  el.innerHTML = sessionLog.slice(0,8).map(s => `
+    <div class="flex items-center gap-2" style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <div class="avatar" style="width:30px;height:30px;font-size:12px">${s.name[0].toUpperCase()}</div>
+      <div style="flex:1">
+        <div class="fw-600 text-sm">${s.name}</div>
+        <div class="text-xs text-muted">${s.subject}</div>
+      </div>
+      <div class="fw-700 text-sm ${s.pct >= 75 ? 'text-green' : s.pct >= 50 ? '' : 'text-red'}">${s.score}/${s.total}</div>
+    </div>
+  `).join('');
+}
+
+function resetScan() {
+  document.getElementById('studentAnswers').value = '';
+  document.getElementById('preview').style.display = 'none';
+  document.getElementById('scanPlaceholder').style.display = 'flex';
+  document.getElementById('scanOverlay').style.display = 'none';
+  document.getElementById('scanBtn').disabled = true;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports — Tikaaram</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="logo.png">
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <img src="logo.png" alt="Tikaaram">
+      <div class="brand-text">
+        <h2>Tikaaram</h2>
+        <p id="centerName">Learning Center</p>
+      </div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-footer"><p class="version">v2.0 — Admin Portal</p></div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+        <span class="topbar-title">Reports & Analytics</span>
+      </div>
+      <div class="topbar-right">
+        <span class="topbar-badge">Admin</span>
+        <span class="topbar-time" id="topbarClock"></span>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <!-- SUMMARY STATS -->
+      <div class="stats-row fade-up" id="statsRow"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px" class="fade-up fade-up-1">
+
+        <!-- GRADE DISTRIBUTION -->
+        <div class="card">
+          <div class="card-title mb-3">Grade Distribution</div>
+          <div id="gradeDist"></div>
+        </div>
+
+        <!-- SUBJECT COMPARISON -->
+        <div class="card">
+          <div class="card-title mb-3">Subject Comparison</div>
+          <div id="subjectComp"></div>
+        </div>
+
+      </div>
+
+      <!-- NEEDS ATTENTION TABLE -->
+      <div class="card mt-3 fade-up fade-up-2">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Students Needing Support</div>
+            <div class="card-subtitle">Students with average score below 60%</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="attentionTable">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Grade</th>
+                <th>Sessions</th>
+                <th>Math Avg</th>
+                <th>Literacy Avg</th>
+                <th>Overall</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="attentionBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- FULL PERFORMANCE TABLE -->
+      <div class="card mt-3 fade-up fade-up-3">
+        <div class="card-header">
+          <div class="card-title">Full Performance Report</div>
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Grade</th>
+                <th>Total Sessions</th>
+                <th>Math</th>
+                <th>Literacy</th>
+                <th>Overall Avg</th>
+                <th>Grade Level</th>
+              </tr>
+            </thead>
+            <tbody id="fullReportBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="layout.js"></script>
+<script>
+buildAdminShell('reports');
+
+function renderReports() {
+  const students = getAllStudents();
+  const s = getStats();
+
+  // Stats row
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card fade-up"><div class="stat-label">Enrolled</div><div class="stat-value green">${s.total}</div></div>
+    <div class="stat-card accent fade-up fade-up-1"><div class="stat-label">Total Sessions</div><div class="stat-value accent">${s.sessions}</div></div>
+    <div class="stat-card blue fade-up fade-up-2"><div class="stat-label">Overall Avg</div><div class="stat-value blue">${s.avg}%</div></div>
+    <div class="stat-card red fade-up fade-up-3"><div class="stat-label">Need Support</div><div class="stat-value red">${countNeedSupport(students)}</div></div>
+  `;
+
+  renderGradeDist(students);
+  renderSubjectComp(students);
+  renderAttentionTable(students);
+  renderFullReport(students);
+}
+
+function countNeedSupport(students) {
+  return students.filter(s => s.sessions && s.sessions.length > 0 && calcAvg(s.sessions) < 60).length;
+}
+
+function renderGradeDist(students) {
+  const bands = [
+    { label: 'Outstanding (90–100%)',  badge: 'badge-green',  min: 90, count: 0 },
+    { label: 'Proficient (75–89%)',    badge: 'badge-blue',   min: 75, count: 0 },
+    { label: 'Approaching (60–74%)',   badge: 'badge-amber',  min: 60, count: 0 },
+    { label: 'Needs Support (<60%)',   badge: 'badge-red',    min: 0,  count: 0 },
+  ];
+
+  students.forEach(s => {
+    if (!s.sessions || s.sessions.length === 0) return;
+    const avg = calcAvg(s.sessions);
+    for (let i = 0; i < bands.length; i++) {
+      if (avg >= bands[i].min) { bands[i].count++; break; }
+    }
+  });
+
+  const total = students.filter(s => s.sessions && s.sessions.length > 0).length || 1;
+
+  document.getElementById('gradeDist').innerHTML = bands.map(b => {
+    const pct = Math.round((b.count / total) * 100);
+    return `
+      <div class="mb-3">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="badge ${b.badge}">${b.label}</span>
+          <span class="fw-700 text-sm" style="margin-left:auto">${b.count} students</span>
+        </div>
+        <div class="score-track" style="height:10px">
+          <div class="score-fill" style="width:${pct}%;${b.badge.includes('red') ? 'background:var(--red)' : b.badge.includes('amber') ? 'background:var(--accent)' : b.badge.includes('blue') ? 'background:var(--blue)' : ''}"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderSubjectComp(students) {
+  let mathSum = 0, mathN = 0, litSum = 0, litN = 0;
+
+  students.forEach(s => {
+    if (!s.sessions) return;
+    s.sessions.forEach(sess => {
+      const pct = (sess.score / sess.total) * 100;
+      if (sess.subject === 'Math')    { mathSum += pct; mathN++; }
+      else                            { litSum  += pct; litN++;  }
+    });
+  });
+
+  const mathAvg = mathN ? Math.round(mathSum / mathN) : 0;
+  const litAvg  = litN  ? Math.round(litSum  / litN)  : 0;
+
+  document.getElementById('subjectComp').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+      <div style="text-align:center;padding:20px;background:var(--blue-light);border-radius:var(--radius)">
+        <div style="font-family:var(--font-display);font-size:40px;font-weight:800;color:var(--blue)">${mathAvg}%</div>
+        <div class="text-sm fw-600" style="color:#1e40af">Math Average</div>
+        <div class="text-xs text-muted mt-1">${mathN} sessions</div>
+      </div>
+      <div style="text-align:center;padding:20px;background:var(--green-faint);border-radius:var(--radius)">
+        <div style="font-family:var(--font-display);font-size:40px;font-weight:800;color:var(--green)">${litAvg}%</div>
+        <div class="text-sm fw-600" style="color:var(--green-dark)">Literacy Average</div>
+        <div class="text-xs text-muted mt-1">${litN} sessions</div>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs text-muted mb-1">Math</div>
+      <div class="score-track" style="height:10px;margin-bottom:10px">
+        <div class="score-fill ${getScoreClass(mathAvg)}" style="width:${mathAvg}%;background:var(--blue)"></div>
+      </div>
+      <div class="text-xs text-muted mb-1">Literacy</div>
+      <div class="score-track" style="height:10px">
+        <div class="score-fill ${getScoreClass(litAvg)}" style="width:${litAvg}%"></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAttentionTable(students) {
+  const atRisk = students
+    .filter(s => s.sessions && s.sessions.length > 0 && calcAvg(s.sessions) < 60)
+    .sort((a, b) => calcAvg(a.sessions) - calcAvg(b.sessions));
+
+  const tbody = document.getElementById('attentionBody');
+
+  if (atRisk.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-title">All students are performing well!</div></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = atRisk.map(s => {
+    const mathS = s.sessions.filter(x => x.subject === 'Math');
+    const litS  = s.sessions.filter(x => x.subject === 'Literacy');
+    const overall = calcAvg(s.sessions);
+    const g = getGrade(overall);
+    return `
+      <tr>
+        <td><div class="flex items-center gap-2">
+          <div class="avatar" style="width:30px;height:30px;font-size:12px;background:var(--red-light);color:var(--red)">${s.name[0]}</div>
+          <span class="table-name">${s.name}</span>
+        </div></td>
+        <td class="text-sm text-muted">${s.grade || '—'}</td>
+        <td class="text-sm">${s.sessions.length}</td>
+        <td>${mathS.length ? calcAvg(mathS)+'%' : '—'}</td>
+        <td>${litS.length  ? calcAvg(litS)+'%'  : '—'}</td>
+        <td><div class="score-bar">
+          <div class="score-track"><div class="score-fill low" style="width:${overall}%"></div></div>
+          <span class="score-text">${overall}%</span>
+        </div></td>
+        <td><span class="badge ${g.badge}">${g.label}</span></td>
+      </tr>`;
+  }).join('');
+}
+
+function renderFullReport(students) {
+  const tbody = document.getElementById('fullReportBody');
+
+  if (students.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7"><p class="text-sm text-muted" style="padding:16px">No students registered.</p></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = students.map(s => {
+    const mathS = (s.sessions || []).filter(x => x.subject === 'Math');
+    const litS  = (s.sessions || []).filter(x => x.subject === 'Literacy');
+    const overall = calcAvg(s.sessions || []);
+    const g = getGrade(overall);
+    return `
+      <tr>
+        <td><div class="flex items-center gap-2">
+          <div class="avatar" style="width:30px;height:30px;font-size:12px">${s.name[0]}</div>
+          <span class="table-name">${s.name}</span>
+        </div></td>
+        <td class="text-sm text-muted">${s.grade || '—'}</td>
+        <td class="text-sm">${(s.sessions || []).length}</td>
+        <td class="text-sm">${mathS.length ? calcAvg(mathS)+'%' : '—'}</td>
+        <td class="text-sm">${litS.length  ? calcAvg(litS)+'%'  : '—'}</td>
+        <td>
+          <div class="score-bar">
+            <div class="score-track"><div class="score-fill ${getScoreClass(overall)}" style="width:${overall}%"></div></div>
+            <span class="score-text">${overall}%</span>
+          </div>
+        </td>
+        <td><span class="badge ${g.badge}">${g.label}</span></td>
+      </tr>`;
+  }).join('');
+}
+
+// ── EXPORT CSV ──
+function exportCSV() {
+  const students = getAllStudents();
+  const rows = [['Name','Grade','Section','Sessions','Math Avg','Literacy Avg','Overall Avg','Grade Level']];
+  students.forEach(s => {
+    const mathS    = (s.sessions||[]).filter(x => x.subject==='Math');
+    const litS     = (s.sessions||[]).filter(x => x.subject==='Literacy');
+    const overall  = calcAvg(s.sessions||[]);
+    const g        = getGrade(overall);
+    rows.push([
+      s.name, s.grade||'', s.section||'',
+      (s.sessions||[]).length,
+      mathS.length ? calcAvg(mathS)+'%' : '—',
+      litS.length  ? calcAvg(litS)+'%'  : '—',
+      overall+'%',
+      g.label,
+    ]);
+  });
+
+  const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `tikaaram-report-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  toast('Report exported as CSV!', 'success');
+}
+
+renderReports();
+</script>
+</body>
+</html>

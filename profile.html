@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Tikaaram</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="logo.png">
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <img src="logo.png" alt="Tikaaram">
+      <div class="brand-text">
+        <h2>Tikaaram</h2>
+        <p id="centerName">Learning Center</p>
+      </div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-footer"><p class="version">v2.0 — Admin Portal</p></div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+        <span class="topbar-title">Settings</span>
+      </div>
+      <div class="topbar-right">
+        <span class="topbar-badge">Admin</span>
+        <span class="topbar-time" id="topbarClock"></span>
+      </div>
+    </div>
+
+    <div class="page-body" style="max-width:640px">
+
+      <!-- SYSTEM SETTINGS -->
+      <div class="card fade-up mb-3">
+        <div class="card-title mb-3">Learning Center Settings</div>
+
+        <div class="form-group">
+          <label class="form-label">Center Name</label>
+          <input class="form-input" id="setCenterName" placeholder="e.g. Tikaaram Learning Center">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Administrator Name</label>
+          <input class="form-input" id="setAdminName" placeholder="e.g. Teacher Maria">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Default Answer Key</label>
+          <input class="form-input" id="setAnswerKey" placeholder="e.g. B,D,A,C,B">
+          <p class="text-xs text-muted mt-1">Used as the prefilled key on the Scan page.</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Questions Per Sheet</label>
+          <input class="form-input" id="setNumQ" type="number" min="1" max="100" placeholder="5">
+        </div>
+
+        <button class="btn btn-primary mt-2" onclick="saveSettingsForm()">Save Settings</button>
+      </div>
+
+      <!-- SYSTEM STATS -->
+      <div class="card fade-up fade-up-1 mb-3">
+        <div class="card-title mb-3">System Overview</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px" id="sysStats"></div>
+      </div>
+
+      <!-- DATA MANAGEMENT -->
+      <div class="card fade-up fade-up-2">
+        <div class="card-title mb-2">Data Management</div>
+        <p class="text-sm text-muted mb-3">Export or reset all stored data. Reset is permanent and cannot be undone.</p>
+
+        <div class="flex gap-2">
+          <button class="btn btn-secondary" onclick="exportData()">⬇ Export JSON Backup</button>
+          <button class="btn btn-danger" onclick="resetAll()">🗑️ Reset All Data</button>
+        </div>
+      </div>
+
+      <!-- ABOUT -->
+      <div class="card fade-up fade-up-3 mt-3">
+        <div class="flex items-center gap-3 mb-3">
+          <img src="logo.png" style="width:48px;height:48px;border-radius:12px">
+          <div>
+            <div style="font-family:var(--font-display);font-size:18px;font-weight:800">Tikaaram</div>
+            <div class="text-sm text-muted">Step-by-Step Learning System · v2.0</div>
+          </div>
+        </div>
+        <p class="text-sm text-muted">
+          A learning management system designed for inclusive, accessible, and data-driven education.
+          Built for learning centers that serve children with limited resources.
+        </p>
+        <a href="about.html" style="color:var(--green);font-size:13px;font-weight:600;text-decoration:none;display:inline-block;margin-top:10px">
+          About Tikaaram →
+        </a>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="layout.js"></script>
+<script>
+buildAdminShell('profile');
+
+function loadSettingsForm() {
+  const s = getSettings();
+  document.getElementById('setCenterName').value = s.centerName || '';
+  document.getElementById('setAdminName').value  = s.adminName  || '';
+  document.getElementById('setAnswerKey').value  = s.defaultAnswerKey || '';
+  document.getElementById('setNumQ').value       = s.questionsPerSheet || 5;
+}
+
+function saveSettingsForm() {
+  saveSettings({
+    centerName:        document.getElementById('setCenterName').value.trim() || 'Tikaaram Learning Center',
+    adminName:         document.getElementById('setAdminName').value.trim(),
+    defaultAnswerKey:  document.getElementById('setAnswerKey').value.trim() || 'B,D,A,C,B',
+    questionsPerSheet: parseInt(document.getElementById('setNumQ').value) || 5,
+  });
+  toast('Settings saved!', 'success');
+  document.getElementById('centerName').textContent = document.getElementById('setCenterName').value.trim();
+}
+
+function renderSysStats() {
+  const s = getStats();
+  document.getElementById('sysStats').innerHTML = `
+    <div style="text-align:center;padding:16px;background:var(--green-faint);border-radius:var(--radius)">
+      <div style="font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--green)">${s.total}</div>
+      <div class="text-xs text-muted">Students</div>
+    </div>
+    <div style="text-align:center;padding:16px;background:var(--blue-light);border-radius:var(--radius)">
+      <div style="font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--blue)">${s.sessions}</div>
+      <div class="text-xs text-muted">Sessions</div>
+    </div>
+    <div style="text-align:center;padding:16px;background:var(--accent-light);border-radius:var(--radius)">
+      <div style="font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--accent)">${s.avg}%</div>
+      <div class="text-xs text-muted">Avg Score</div>
+    </div>
+  `;
+}
+
+function exportData() {
+  const data = {
+    exported: new Date().toISOString(),
+    students: getAllStudents(),
+    settings: getSettings(),
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `tikaaram-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('Backup exported!', 'success');
+}
+
+loadSettingsForm();
+renderSysStats();
+</script>
+</body>
+</html>
